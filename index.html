@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMU Medical Entrance Examination (Mock)</title>
+    <style>
+        :root {
+            --primary: #1a237e; /* Academic Navy */
+            --secondary: #c62828; /* Urgent Red for timers */
+            --paper: #fdfbf7; /* Off-white paper color */
+            --text: #000000;
+            --border: #ccc;
+            --highlight: #e8eaf6;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #e0e0e0;
+            color: var(--text);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            user-select: none; /* Prevent copying text */
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 1200px;
+            height: 95vh;
+            background-color: var(--paper);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            border: 1px solid #999;
+        }
+
+        /* --- Header --- */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid #000;
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; letter-spacing: 1px; }
+        
+        .timer-box {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 1.2rem;
+            background: #000;
+            color: #0f0;
+            padding: 5px 15px;
+            border-radius: 4px;
+            border: 2px solid #555;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .q-timer {
+            color: var(--secondary);
+            background: #fff;
+            border: 1px solid var(--secondary);
+        }
+
+        /* --- Main Content --- */
+        #exam-body {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Intro Screen */
+        #intro-screen, #result-screen {
+            text-align: center;
+            max-width: 800px;
+            margin: auto;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: opacity 0.2s;
+            border-radius: 2px;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { background: #999; cursor: not-allowed; }
+
+        /* Question Layout */
+        .question-container {
+            display: flex;
+            gap: 30px;
+            height: 100%;
+        }
+
+        .split-view-left {
+            flex: 1;
+            padding-right: 20px;
+            border-right: 1px solid #ccc;
+            overflow-y: auto;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            text-align: justify;
+        }
+
+        .split-view-right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .full-width-question {
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .section-badge {
+            display: inline-block;
+            background: #eee;
+            border: 1px solid #999;
+            padding: 2px 8px;
+            font-size: 0.9rem;
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .option-label:hover { background: var(--highlight); }
+        .option-label input { margin-right: 15px; transform: scale(1.2); }
+
+        /* Progress Bar */
+        .progress-container {
+            height: 6px;
+            background: #ccc;
+            width: 100%;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Visuals */
+        .data-visual {
+            margin: 20px 0;
+            border: 1px solid #000;
+            padding: 10px;
+            background: #fff;
+            text-align: center;
+        }
+        .data-caption { font-style: italic; font-size: 0.9rem; margin-top: 5px; }
+
+        /* Report */
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            text-align: left;
+            margin: 20px 0;
+        }
+        .report-card {
+            border: 1px solid #ccc;
+            padding: 15px;
+            background: #fff;
+        }
+        .score-big {
+            font-size: 3rem;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>
+        <div style="display:flex; align-items:center; gap:15px;">
+            <svg width="40" height="40" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" fill="none" stroke="white" stroke-width="3"/>
+                <path d="M50 20 V80 M20 50 H80" stroke="white" stroke-width="8"/>
+                <path d="M50 20 V80 M20 50 H80" stroke="#c62828" stroke-width="4"/>
+            </svg>
+            <div>
+                <div style="font-size:0.8rem; opacity:0.8;">CMU MEDICAL ENTRANCE PREP</div>
+                <h1 id="header-title">English Proficiency Test</h1>
+            </div>
+        </div>
+        <div style="display:flex; gap:20px; align-items:center;">
+            <div>
+                <div style="font-size:0.7rem; text-align:right;">QUESTION TIME</div>
+                <div id="q-timer" class="timer-box q-timer">00:00</div>
+            </div>
+            <div>
+                <div style="font-size:0.7rem; text-align:right;">TOTAL TIME</div>
+                <div id="global-timer" class="timer-box">60:00</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="progress-container">
+        <div id="progress-bar" class="progress-bar"></div>
+    </div>
+
+    <div id="exam-body">
+        <!-- Screens will be injected here -->
+    </div>
+</div>
+
+<script>
+// --- DATA: 100 Questions ---
+const questions = [
+    // --- SECTION A: GRAMMAR (1-25) [25s each] ---
+    { id: 1, section: "A: Grammar & Structure", text: "The study ________ have been more informative if the sample size had been larger.", options: ["will", "would", "must", "can"], correct: 1, time: 25 },
+    { id: 2, section: "A: Grammar & Structure", text: "In a standard research paper, the IMRD structure stands for:", options: ["Inquiry, Methods, Review, Data", "Introduction, Methods, Results, Discussion", "Introduction, Management, Review, Discussion", "Inquiry, Management, Results, Data"], correct: 1, time: 25 },
+    { id: 3, section: "A: Grammar & Structure", text: "Which sentence uses the most appropriate academic passive voice?", options: ["We found that the bacteria grew quickly.", "It was observed that the bacterial growth accelerated.", "The scientists saw the bacteria growing.", "You can see the bacteria growing."], correct: 1, time: 25 },
+    { id: 4, section: "A: Grammar & Structure", text: "A ________ review uses a prescribed and rigorous methodology to synthesize all relevant studies.", options: ["systematic", "schematic", "sympathetic", "systemic"], correct: 0, time: 25 },
+    { id: 5, section: "A: Grammar & Structure", text: "Choose the correct subordinator: '________ the initial results were promising, the long-term efficacy remains unproven.'", options: ["Despite", "However", "While", "Nevertheless"], correct: 2, time: 25 },
+    { id: 6, section: "A: Grammar & Structure", text: "To ________ a hypothesis means to provide evidence that supports it.", options: ["alleviate", "substantiate", "exacerbate", "speculate"], correct: 1, time: 25 },
+    { id: 7, section: "A: Grammar & Structure", text: "Identify the error: 'The data proves that sleep deprivation causes Alzheimer's disease.'", options: ["The sentence is grammatically incorrect.", "The sentence lacks academic hedging (should use 'suggests').", "The sentence is too long.", "There is no error."], correct: 1, time: 25 },
+    { id: 8, section: "A: Grammar & Structure", text: "The patient's condition ________ to be improving, though we must remain cautious.", options: ["appears", "is definitely", "proves", "shall"], correct: 0, time: 25 },
+    { id: 9, section: "A: Grammar & Structure", text: "Which generic noun best completes the definition? 'A ________ is an agent that destroys bacteria.'", options: ["disinfectant", "disinfection", "disinfecting", "disinfect"], correct: 0, time: 25 },
+    { id: 10, section: "A: Grammar & Structure", text: "'________ is the term for the ability to select the appropriate style and tone for a given context.'", options: ["Code-switching", "Hedging", "Nominalization", "Paraphrasing"], correct: 0, time: 25 },
+    { id: 11, section: "A: Grammar & Structure", text: "Synonym for 'Ameliorate':", options: ["Worsen", "Improve", "Ignore", "Test"], correct: 1, time: 25 },
+    { id: 12, section: "A: Grammar & Structure", text: "Synonym for 'Erroneous':", options: ["Precise", "Incorrect", "Truthful", "Complicated"], correct: 1, time: 25 },
+    { id: 13, section: "A: Grammar & Structure", text: "Synonym for 'Concurrent':", options: ["Simultaneous", "Sequential", "Delayed", "Apart"], correct: 0, time: 25 },
+    { id: 14, section: "A: Grammar & Structure", text: "Synonym for 'Ambiguous':", options: ["Clear", "Unclear", "Large", "Tiny"], correct: 1, time: 25 },
+    { id: 15, section: "A: Grammar & Structure", text: "Synonym for 'Empirical':", options: ["Theoretical", "Observational", "Emotional", "Hypothetical"], correct: 1, time: 25 },
+    { id: 16, section: "A: Grammar & Structure", text: "The author’s use of 'scare quotes' around the word 'cure' implies...", options: ["The author is afraid of the cure.", "The author is using the term ironically or non-standardly.", "The cure is very expensive.", "The author is quoting a famous person."], correct: 1, time: 25 },
+    { id: 17, section: "A: Grammar & Structure", text: "Which is a 'General-to-Specific' (GS) transition?", options: ["Specifically,...", "In conclusion,...", "On the other hand,...", "Generally speaking,..."], correct: 0, time: 25 },
+    { id: 18, section: "A: Grammar & Structure", text: "Complete with a strong evidence marker: 'Multiple meta-analyses have ________ the link between smoking and lung cancer.'", options: ["suggested", "established", "hinted at", "speculated"], correct: 1, time: 25 },
+    { id: 19, section: "A: Grammar & Structure", text: "Complete with a weak evidence marker: 'The pilot study ________ that there might be a connection.'", options: ["proves", "demonstrates", "implies", "verifies"], correct: 2, time: 25 },
+    { id: 20, section: "A: Grammar & Structure", text: "The audience knows more than the writer. In this context, the writer's purpose is to:", options: ["Instruct", "Display expertise", "Entertain", "Persuade"], correct: 1, time: 25 },
+    { id: 21, section: "A: Grammar & Structure", text: "The audience knows less than the writer. In this context, the writer's purpose is to:", options: ["Instructional / Teach", "Display familiarity", "Confuse", "Apologize"], correct: 0, time: 25 },
+    { id: 22, section: "A: Grammar & Structure", text: "Which is the correct nominalization of 'The doctor diagnosed the patient'?", options: ["The doctor’s diagnosis of the patient...", "The doctor did diagnose the patient...", "Diagnosing the patient by the doctor...", "The patient was diagnosed."], correct: 0, time: 25 },
+    { id: 23, section: "A: Grammar & Structure", text: "'________, the treatment is effective.' (Adverb of concession)", options: ["Admittedly", "Consequently", "Therefore", "Furthermore"], correct: 0, time: 25 },
+    { id: 24, section: "A: Grammar & Structure", text: "The results are ________ significant.", options: ["statistically", "mathematically", "numberwise", "countingly"], correct: 0, time: 25 },
+    { id: 25, section: "A: Grammar & Structure", text: "'________ data is needed before we can proceed.'", options: ["Many", "Further", "A few", "Another"], correct: 1, time: 25 },
+
+    // --- SECTION B: READING (26-50) [60s each - Split View] ---
+    { id: 26, section: "B: Reading Comprehension", text: "Eating five servings of vegetables daily guarantees a cure for insomnia.", options: ["True", "False", "Not Given"], correct: 1, time: 60, passageId: "P1" },
+    { id: 27, section: "B: Reading Comprehension", text: "Stimulus Control therapy advises patients to stay in bed and relax if they cannot sleep.", options: ["True", "False", "Not Given"], correct: 1, time: 60, passageId: "P1" },
+    { id: 28, section: "B: Reading Comprehension", text: "Dr. Grandner’s research focused exclusively on elderly patients.", options: ["True", "False", "Not Given"], correct: 1, time: 60, passageId: "P1" },
+    { id: 29, section: "B: Reading Comprehension", text: "Visualizing a scenic walk is better than counting sheep because it is more boring.", options: ["True", "False", "Not Given"], correct: 1, time: 60, passageId: "P1" },
+    { id: 30, section: "B: Reading Comprehension", text: "Sleep fragmentation was reduced by exactly 16% in the study cited.", options: ["True", "False", "Not Given"], correct: 0, time: 60, passageId: "P1" },
+    { id: 31, section: "B: Reading Comprehension", text: "Pharmacological interventions are never effective for insomnia.", options: ["True", "False", "Not Given"], correct: 2, time: 60, passageId: "P1" },
+    { id: 32, section: "B: Reading Comprehension", text: "The passage implies that the bed can become psychologically linked to being awake.", options: ["True", "False", "Not Given"], correct: 0, time: 60, passageId: "P1" },
+    { id: 33, section: "B: Reading Comprehension", text: "Counting sheep fails because it requires too much concentration.", options: ["True", "False", "Not Given"], correct: 1, time: 60, passageId: "P1" },
+    { id: 34, section: "B: Reading Comprehension", text: "The study on diet and sleep was conducted in the United States.", options: ["True", "False", "Not Given"], correct: 2, time: 60, passageId: "P1" },
+    { id: 35, section: "B: Reading Comprehension", text: "Stimulus Control is a type of Cognitive Behavioral Strategy.", options: ["True", "False", "Not Given"], correct: 0, time: 60, passageId: "P1" },
+    
+    // Passage 2
+    { id: 36, section: "B: Reading Comprehension", text: "The metaphor of 'Architecture' implies that academic writing:", options: ["Is creative and artistic.", "Is structural, planned, and durable.", "Is difficult and boring.", "Requires a degree in engineering."], correct: 1, time: 60, passageId: "P2" },
+    { id: 37, section: "B: Reading Comprehension", text: "In conversational English, who is responsible for understanding?", options: ["Only the speaker.", "Only the listener.", "Shared between speaker and listener.", "The professor."], correct: 2, time: 60, passageId: "P2" },
+    { id: 38, section: "B: Reading Comprehension", text: "Code-switching in this context refers to:", options: ["Changing languages (e.g., Thai to English).", "Changing between computer programming codes.", "Adapting language style to fit the social or professional context.", "Changing hospitals."], correct: 2, time: 60, passageId: "P2" },
+    { id: 39, section: "B: Reading Comprehension", text: "Why is 'a lot of' discouraged in academic writing?", options: ["It is too precise.", "It is too formal.", "It lacks the precision valued by the Academic Mindset.", "It is offensive."], correct: 2, time: 60, passageId: "P2" },
+    { id: 40, section: "B: Reading Comprehension", text: "The author believes conversational English is inferior to academic English.", options: ["True", "False", "Not Given"], correct: 2, time: 60, passageId: "P2" },
+    { id: 41, section: "B: Reading Comprehension", text: "Code-switching requires you to change your personality.", options: ["True", "False", "Not Given"], correct: 1, time: 60, passageId: "P2" },
+    { id: 42, section: "B: Reading Comprehension", text: "Academic texts must be able to be understood without the writer present to explain them.", options: ["True", "False", "Not Given"], correct: 0, time: 60, passageId: "P2" },
+    { id: 43, section: "B: Reading Comprehension", text: "The Conversational Mindset values:", options: ["Evidence and logic.", "Speed and intimacy.", "Citations and references.", "Complex grammar."], correct: 1, time: 60, passageId: "P2" },
+    { id: 44, section: "B: Reading Comprehension", text: "The Academic Mindset values:", options: ["Slang and idioms.", "Emotional expression.", "Precision and evidence.", "Speed."], correct: 2, time: 60, passageId: "P2" },
+    { id: 45, section: "B: Reading Comprehension", text: "Which is the best academic code-switch for 'The drug is really good'?", options: ["The drug is super effective.", "The pharmaceutical agent demonstrates significant efficacy.", "The medicine works great.", "It is a good drug."], correct: 1, time: 60, passageId: "P2" },
+    
+    // Passage 3
+    { id: 46, section: "B: Reading Comprehension", text: "'Suggest' indicates:", options: ["Fact", "Tentative conclusion", "Guess", "Error"], correct: 1, time: 60, passageId: "P3" },
+    { id: 47, section: "B: Reading Comprehension", text: "'Substantial' is a:", options: ["Weakener", "Strengthener/Maximizer", "Negative word", "Connector"], correct: 1, time: 60, passageId: "P3" },
+    { id: 48, section: "B: Reading Comprehension", text: "'Remains uncertain' allows the author to:", options: ["Avoid liability if the vaccine fails later.", "Lie about the results.", "Show confidence.", "End the paper."], correct: 0, time: 60, passageId: "P3" },
+    { id: 49, section: "B: Reading Comprehension", text: "If the author used 'proves' instead of 'suggest', the tone would be:", options: ["More cautious.", "More absolute/certain.", "More academic.", "More polite."], correct: 1, time: 60, passageId: "P3" },
+    { id: 50, section: "B: Reading Comprehension", text: "The vaccine offers 100% protection.", options: ["True", "False", "Not Given"], correct: 2, time: 60, passageId: "P3" },
+
+    // --- SECTION C: HEDGING (51-75) [30s each] ---
+    { id: 51, section: "C: Hedging & Tone", text: "'Could' is a ________ modal.", options: ["Strong (Certainty)", "Weak (Possibility)", "Negative", "Past tense"], correct: 1, time: 30 },
+    { id: 52, section: "C: Hedging & Tone", text: "'Undoubtedly' is a ________ adverb.", options: ["Strong", "Weak", "Frequency", "Time"], correct: 0, time: 30 },
+    { id: 53, section: "C: Hedging & Tone", text: "'It is probable that...'", options: ["Modal Noun", "Modal Adjective", "Modal Verb", "Approximator"], correct: 1, time: 30 },
+    { id: 54, section: "C: Hedging & Tone", text: "'The results tend to show...'", options: ["Lexical verb (hedged)", "Strong claim", "Absolute fact", "Noun phrase"], correct: 0, time: 30 },
+    { id: 55, section: "C: Hedging & Tone", text: "'Approximately 20%...'", options: ["Maximizer", "Approximator", "Negator", "Intensifier"], correct: 1, time: 30 },
+    { id: 56, section: "C: Hedging & Tone", text: "'Allegedly...'", options: ["Indicates belief", "Indicates distancing", "Indicates falsity", "Indicates proof"], correct: 1, time: 30 },
+    { id: 57, section: "C: Hedging & Tone", text: "'We estimate that...'", options: ["Fact", "Hedge", "Question", "Command"], correct: 1, time: 30 },
+    { id: 58, section: "C: Hedging & Tone", text: "'Conceivably...'", options: ["Strong certainty", "Weak possibility", "Absolute denial", "Frequency"], correct: 1, time: 30 },
+    { id: 59, section: "C: Hedging & Tone", text: "'Must'", options: ["Weak probability", "Strong probability/Deduced certainty", "Polite request", "Past possibility"], correct: 1, time: 30 },
+    { id: 60, section: "C: Hedging & Tone", text: "'Seemingly'", options: ["Evidence-based", "Appearance-based (Subjective)", "Fact-based", "Number-based"], correct: 1, time: 30 },
+    { id: 61, section: "C: Hedging & Tone", text: "Rank from Weakest to Strongest:", options: ["Will -> May -> Could", "Could -> May -> Will", "Must -> Could -> May", "Will -> Could -> Might"], correct: 1, time: 30 },
+    { id: 62, section: "C: Hedging & Tone", text: "'This is the worst study ever conducted.' The tone is:", options: ["Objective/Academic", "Subjective/Emotional", "Hedged", "Professional"], correct: 1, time: 30 },
+    { id: 63, section: "C: Hedging & Tone", text: "'The findings are inconsistent with previous data.' The tone is:", options: ["Objective/Evaluative", "Emotional/Angry", "Informal", "Sarcastic"], correct: 0, time: 30 },
+    { id: 64, section: "C: Hedging & Tone", text: "'There is a slight possibility.' 'Slight' acts as a:", options: ["Down-toner (Weakener)", "Booster (Strengthener)", "Negator", "Verb"], correct: 0, time: 30 },
+    { id: 65, section: "C: Hedging & Tone", text: "'The evidence clearly demonstrates...'", options: ["Hedged claim", "Boasted claim (Strong)", "Weak claim", "False claim"], correct: 1, time: 30 },
+    { id: 66, section: "C: Hedging & Tone", text: "Which sentence is most appropriate for a Conclusion section?", options: ["We solved the problem completely.", "These results suggest a potential pathway for future treatment.", "The data is perfect.", "Nobody knows what this means."], correct: 1, time: 30 },
+    { id: 67, section: "C: Hedging & Tone", text: "'It is unlikely that...' expresses:", options: ["High Probability", "Low Probability", "Certainty", "Impossibility"], correct: 1, time: 30 },
+    { id: 68, section: "C: Hedging & Tone", text: "'Presumably...' implies:", options: ["We know for sure.", "We are guessing based on reasonable evidence.", "We have no idea.", "We don't care."], correct: 1, time: 30 },
+    { id: 69, section: "C: Hedging & Tone", text: "'A potential link...'", options: ["Established", "Hypothetical/Possible", "Rejected", "Proven"], correct: 1, time: 30 },
+    { id: 70, section: "C: Hedging & Tone", text: "'To speculate...'", options: ["To measure accurately.", "To form a theory without firm evidence.", "To prove.", "To calculate."], correct: 1, time: 30 },
+    { id: 71, section: "C: Hedging & Tone", text: "'The study failed to show...' vs 'The study did not show...'", options: ["'Failed to' is more negative/evaluative.", "They are exactly the same.", "'Did not' is more emotional.", "'Failed to' is informal."], correct: 0, time: 30 },
+    { id: 72, section: "C: Hedging & Tone", text: "'Interestingly,...' (Sentence adverb)", options: ["Adds objective fact.", "Adds author's subjective attitude.", "Adds statistical data.", "Adds a citation."], correct: 1, time: 30 },
+    { id: 73, section: "C: Hedging & Tone", text: "'It is widely agreed that...'", options: ["Consensus marker.", "Personal opinion.", "Minority view.", "Weak evidence."], correct: 0, time: 30 },
+    { id: 74, section: "C: Hedging & Tone", text: "'Virtually all...'", options: ["100%", "Almost 100% (Approximator)", "50%", "0%"], correct: 1, time: 30 },
+    { id: 75, section: "C: Hedging & Tone", text: "'Not inconsistent with...' (Double negative)", options: ["Confirms/Matches", "Contradicts", "Weak confirmation (Cautious)", "Strong denial"], correct: 2, time: 30 },
+
+    // --- SECTION D: IDIOMS & DIALOGUE (76-100) [25s each] ---
+    { id: 76, section: "D: Idioms & Dialogue", text: "The patient is 'under the weather'.", options: ["In a storm.", "Mildly ill.", "Critically ill.", "Dead."], correct: 1, time: 25 },
+    { id: 77, section: "D: Idioms & Dialogue", text: "He is 'on the mend'.", options: ["Recovering.", "Dying.", "Complaining.", "Sleeping."], correct: 0, time: 25 },
+    { id: 78, section: "D: Idioms & Dialogue", text: "A 'bitter pill to swallow'.", options: ["Bad tasting medicine.", "An unpleasant fact that must be accepted.", "Choking hazard.", "Expensive bill."], correct: 1, time: 25 },
+    { id: 79, section: "D: Idioms & Dialogue", text: "Just 'what the doctor ordered'.", options: ["A prescription.", "Exactly what was needed/wanted.", "A command.", "A test result."], correct: 1, time: 25 },
+    { id: 80, section: "D: Idioms & Dialogue", text: "To 'go under the knife'.", options: ["To be stabbed.", "To have surgery.", "To cook.", "To be autopsied."], correct: 1, time: 25 },
+    { id: 81, section: "D: Idioms & Dialogue", text: "A 'clean bill of health'.", options: ["Medical clearance/Healthy report.", "A paid invoice.", "A clean hospital room.", "A hygiene law."], correct: 0, time: 25 },
+    { id: 82, section: "D: Idioms & Dialogue", text: "At 'death's door'.", options: ["Arriving at the morgue.", "Critically ill / Near death.", "Recovering.", "Discharged."], correct: 1, time: 25 },
+    { id: 83, section: "D: Idioms & Dialogue", text: "'Back on his feet'.", options: ["Walking again after paralysis.", "Fully recovered from illness/hardship.", "Standing up.", "Buying shoes."], correct: 1, time: 25 },
+    { id: 84, section: "D: Idioms & Dialogue", text: "'Take a turn for the worse'.", options: ["Get lost driving.", "Condition deteriorates.", "Condition improves.", "Die suddenly."], correct: 1, time: 25 },
+    { id: 85, section: "D: Idioms & Dialogue", text: "My 'hands are tied'.", options: ["I am being arrested.", "I am prevented from acting by rules/authority.", "I am busy.", "I am holding something."], correct: 1, time: 25 },
+    { id: 86, section: "D: Idioms & Dialogue", text: "'Gut feeling'.", options: ["Stomach pain.", "Hunger.", "Intuitive judgment.", "Nausea."], correct: 2, time: 25 },
+    { id: 87, section: "D: Idioms & Dialogue", text: "'Alive and kicking'.", options: ["Active and healthy.", "Violent.", "Playing football.", "Dying."], correct: 0, time: 25 },
+    { id: 88, section: "D: Idioms & Dialogue", text: "'An apple a day...'", options: ["...is expensive.", "...keeps the doctor away.", "...causes diabetes.", "...is good for teeth."], correct: 1, time: 25 },
+    { id: 89, section: "D: Idioms & Dialogue", text: "'To pull through'.", options: ["To survive a difficult illness/situation.", "To open a door.", "To fail a test.", "To die."], correct: 0, time: 25 },
+    { id: 90, section: "D: Idioms & Dialogue", text: "'As pale as a ghost'.", options: ["Healthy looking.", "Very pale (sickness/shock).", "Transparent.", "Dead."], correct: 1, time: 25 },
+    { id: 91, section: "D: Idioms & Dialogue", text: "Patient: 'I just cut myself.' (Bleeding slightly). Doctor response (Downplaying): 'Oh, it's not serious. ________.'", options: ["You are going to die.", "It's just a scratch.", "We need surgery.", "Call an ambulance."], correct: 1, time: 25 },
+    { id: 92, section: "D: Idioms & Dialogue", text: "Waiter: 'Here is your bill.' (It is too high). You: 'I think ________.'", options: ["you are a thief.", "there has been a mistake.", "I won't pay.", "this is expensive."], correct: 1, time: 25 },
+    { id: 93, section: "D: Idioms & Dialogue", text: "Friend: 'I won the scholarship!' You: '________! I'm very happy for you.'", options: ["Well done", "Good luck", "Too bad", "Whatever"], correct: 0, time: 25 },
+    { id: 94, section: "D: Idioms & Dialogue", text: "Doctor to Patient: 'Where does it hurt?' Purpose:", options: ["Location", "Quality", "Severity", "Timing"], correct: 0, time: 25 },
+    { id: 95, section: "D: Idioms & Dialogue", text: "Doctor to Patient: 'Is it a sharp pain or a dull ache?' Purpose:", options: ["Location", "Quality (Character)", "Severity", "Radiation"], correct: 1, time: 25 },
+    { id: 96, section: "D: Idioms & Dialogue", text: "Doctor to Patient: 'Does it move anywhere else?' Purpose:", options: ["Radiation", "Severity", "Onset", "Relief"], correct: 0, time: 25 },
+    { id: 97, section: "D: Idioms & Dialogue", text: "Breaking Bad News: 'I'm afraid I have some difficult news.' This is a:", options: ["Warning Shot.", "Diagnosis.", "Treatment.", "Greeting."], correct: 0, time: 25 },
+    { id: 98, section: "D: Idioms & Dialogue", text: "Ethical Scenario: A colleague is stealing drugs. Best Action:", options: ["Ignore it.", "Join them.", "Report to supervisor / Speak to them privately first.", "Post on Facebook."], correct: 2, time: 25 },
+    { id: 99, section: "D: Idioms & Dialogue", text: "Empathy: 'I can see this is very distressing for you.'", options: ["Validating emotions.", "Dismissing emotions.", "Diagnosing.", "Treating."], correct: 0, time: 25 },
+    { id: 100, section: "D: Idioms & Dialogue", text: "Closing: 'Do you have any further questions before we finish?'", options: ["rude.", "ensuring patient understanding.", "rushing the patient.", "irrelevant."], correct: 1, time: 25 }
+];
+
+// --- PASSAGE DATA ---
+const passages = {
+    "P1": `
+        <h3>Passage 1: Sleep Architecture & Stimulus Control</h3>
+        <div class="data-visual">
+            <svg width="300" height="150" viewBox="0 0 300 150">
+                <rect width="300" height="150" fill="#f9f9f9" />
+                <path d="M0 100 Q 30 140 60 80 T 120 100 T 180 50 T 240 80 T 300 100" stroke="#1a237e" stroke-width="2" fill="none"/>
+                <text x="10" y="20" font-family="sans-serif" font-size="10">Sleep Cycle</text>
+                <text x="250" y="140" font-family="sans-serif" font-size="10">Time (Hours)</text>
+            </svg>
+            <div class="data-caption">Figure 1.1: Typical Hypnogram showing fragmented sleep cycles.</div>
+        </div>
+        <p>Dr. Michael Grandner’s research highlights that sleep is not merely a passive state but a complex neurological process. His studies indicate that diet plays a surprisingly significant role; specifically, increasing fruit and vegetable intake to five servings a day was associated with a 16% reduction in sleep fragmentation in young adults.</p>
+        <p>In treating insomnia, cognitive behavioral strategies often outperform pharmacological ones. 'Stimulus Control' therapy posits that one should only go to bed when feeling the specific signal to sleep. If sleep does not occur within 20 minutes, the patient must leave the bed. This breaks the psychological association between the bed and wakefulness. Conversely, the old adage of 'counting sheep' is often ineffective because it is cognitively too simple, allowing anxiety-inducing thoughts to intrude. Visualizing a scenic walk, which engages multiple senses, is far more effective.</p>
+    `,
+    "P2": `
+        <h3>Passage 2: The Two Worlds of English</h3>
+        <div class="data-visual">
+            <svg width="200" height="100" viewBox="0 0 200 100">
+                <rect x="20" y="20" width="60" height="60" fill="none" stroke="black" stroke-width="2"/>
+                <line x1="20" y1="20" x2="80" y2="80" stroke="black"/>
+                <line x1="20" y1="80" x2="80" y2="20" stroke="black"/>
+                <circle cx="150" cy="50" r="30" fill="none" stroke="black" stroke-width="2" stroke-dasharray="4"/>
+                <text x="15" y="95" font-size="10">Architecture</text>
+                <text x="135" y="95" font-size="10">Dance</text>
+            </svg>
+            <div class="data-caption">Figure 2.1: Academic Rigor vs. Conversational Fluidity</div>
+        </div>
+        <p>Academic writing is a strategic act of construction (Architecture), whereas conversational English is an act of immediate connection (Dancing). In the academic world, the text must stand alone; the responsibility for clarity rests entirely on the writer. This is in stark contrast to conversation, where meaning is co-created between speaker and listener.</p>
+        <p>A critical skill for medical students is 'code-switching.' This does not mean abandoning one’s personality, but rather recognizing that the 'Conversational Mindset' values speed and intimacy, while the 'Academic Mindset' values precision, evidence, and durable logic. For example, using the phrase 'a lot of' is acceptable in the clinic with a patient, but should be replaced by 'a significant number of' in a research paper.</p>
+    `,
+    "P3": `
+        <h3>Passage 3: Vaccine Development Abstract</h3>
+        <div class="data-visual">
+            <svg width="300" height="100" viewBox="0 0 300 100">
+                <rect x="50" y="20" width="200" height="20" fill="#e0e0e0"/>
+                <rect x="50" y="20" width="180" height="20" fill="#1a237e"/>
+                <text x="10" y="35" font-size="10">Efficacy</text>
+                <text x="260" y="35" font-size="10">90%</text>
+                
+                <rect x="50" y="60" width="200" height="20" fill="#e0e0e0"/>
+                <rect x="50" y="60" width="100" height="20" fill="#c62828"/>
+                <text x="10" y="75" font-size="10">Certainty</text>
+                <text x="260" y="75" font-size="10">Unknown</text>
+            </svg>
+            <div class="data-caption">Figure 3.1: Preliminary Data Projection</div>
+        </div>
+        <p><em>Read the short abstract:</em> "Initial trials <strong>suggest</strong> that the mRNA vaccine <strong>may</strong> offer <strong>substantial</strong> protection. However, long-term efficacy <strong>remains uncertain</strong>."</p>
+    `
+};
+
+// --- STATE VARIABLES ---
+let currentQuestionIndex = 0;
+let userAnswers = {};
+let globalTimeRemaining = 3600; // 60 minutes
+let questionTimeRemaining = 0;
+let globalTimerInterval;
+let questionTimerInterval;
+let isExamActive = false;
+
+// --- DOM ELEMENTS ---
+const container = document.getElementById('exam-body');
+const globalTimerDisplay = document.getElementById('global-timer');
+const qTimerDisplay = document.getElementById('q-timer');
+const progressBar = document.getElementById('progress-bar');
+
+// --- APP LOGIC ---
+
+function init() {
+    renderIntro();
+}
+
+function renderIntro() {
+    container.innerHTML = `
+        <div id="intro-screen">
+            <h2>Examination Instructions</h2>
+            <div style="text-align:left; background:#fff; border:1px solid #ccc; padding:20px; margin:20px auto; max-width:600px;">
+                <p><strong>Total Questions:</strong> 100</p>
+                <p><strong>Total Duration:</strong> 60 Minutes</p>
+                <p><strong>Rules:</strong></p>
+                <ul>
+                    <li>You must answer each question within its individual time limit.</li>
+                    <li>The system will <strong>automatically advance</strong> if time runs out.</li>
+                    <li>There is <strong>NO BACK BUTTON</strong>. Once you move forward, you cannot return.</li>
+                    <li>If you finish early, the exam will be graded immediately.</li>
+                </ul>
+            </div>
+            <button class="btn" onclick="startExam()">Start Examination</button>
+        </div>
+    `;
+}
+
+function startExam() {
+    isExamActive = true;
+    currentQuestionIndex = 0;
+    
+    // Start Global Timer
+    globalTimerInterval = setInterval(() => {
+        globalTimeRemaining--;
+        updateTimerDisplay(globalTimerDisplay, globalTimeRemaining);
+        if (globalTimeRemaining <= 0) {
+            endExam();
+        }
+    }, 1000);
+
+    loadQuestion(0);
+}
+
+function updateTimerDisplay(element, seconds) {
+    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const s = (seconds % 60).toString().padStart(2, '0');
+    element.textContent = `${m}:${s}`;
+    
+    // Warning color if low time
+    if(element.id === 'q-timer' && seconds <= 10) {
+        element.style.background = '#c62828';
+        element.style.color = 'white';
+    } else if (element.id === 'q-timer') {
+        element.style.background = 'white';
+        element.style.color = '#c62828';
+    }
+}
+
+function loadQuestion(index) {
+    if (index >= questions.length) {
+        endExam();
+        return;
+    }
+
+    const q = questions[index];
+    questionTimeRemaining = q.time;
+    updateTimerDisplay(qTimerDisplay, questionTimeRemaining);
+
+    // Update Progress
+    const progressPct = ((index) / questions.length) * 100;
+    progressBar.style.width = `${progressPct}%`;
+
+    // Clear previous intervals if any specific logic existed (handled by single q-timer loop)
+    clearInterval(questionTimerInterval);
+    questionTimerInterval = setInterval(() => {
+        questionTimeRemaining--;
+        updateTimerDisplay(qTimerDisplay, questionTimeRemaining);
+        if (questionTimeRemaining <= 0) {
+            saveAnswerAndNext(null); // Timeout = null answer
+        }
+    }, 1000);
+
+    // Render Question
+    if (q.passageId) {
+        renderSplitQuestion(q);
+    } else {
+        renderStandardQuestion(q);
+    }
+}
+
+function renderStandardQuestion(q) {
+    container.innerHTML = `
+        <div class="full-width-question fade-in">
+            <span class="section-badge">${q.section}</span>
+            <div class="question-text">${q.id}. ${q.text}</div>
+            <div class="options-grid">
+                ${q.options.map((opt, i) => `
+                    <label class="option-label">
+                        <input type="radio" name="answer" value="${i}">
+                        <span>${opt}</span>
+                    </label>
+                `).join('')}
+            </div>
+            <div style="text-align:right;">
+                <button class="btn" onclick="handleManualNext()">Next Question &rarr;</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderSplitQuestion(q) {
+    container.innerHTML = `
+        <div class="question-container fade-in">
+            <div class="split-view-left">
+                ${passages[q.passageId]}
+            </div>
+            <div class="split-view-right">
+                <span class="section-badge">${q.section}</span>
+                <div class="question-text">${q.id}. ${q.text}</div>
+                <div class="options-grid">
+                    ${q.options.map((opt, i) => `
+                        <label class="option-label">
+                            <input type="radio" name="answer" value="${i}">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                </div>
+                <div style="text-align:right;">
+                    <button class="btn" onclick="handleManualNext()">Next Question &rarr;</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function handleManualNext() {
+    const selected = document.querySelector('input[name="answer"]:checked');
+    const val = selected ? parseInt(selected.value) : null;
+    saveAnswerAndNext(val);
+}
+
+function saveAnswerAndNext(answerVal) {
+    clearInterval(questionTimerInterval); // Stop current Q timer
+    
+    // Save
+    userAnswers[currentQuestionIndex] = answerVal;
+    
+    // Move
+    currentQuestionIndex++;
+    loadQuestion(currentQuestionIndex);
+}
+
+function endExam() {
+    isExamActive = false;
+    clearInterval(globalTimerInterval);
+    clearInterval(questionTimerInterval);
+    progressBar.style.width = '100%';
+    
+    const score = calculateScore();
+    renderReport(score);
+}
+
+function calculateScore() {
+    let correct = 0;
+    let breakdown = {
+        "A: Grammar & Structure": { total: 0, correct: 0 },
+        "B: Reading Comprehension": { total: 0, correct: 0 },
+        "C: Hedging & Tone": { total: 0, correct: 0 },
+        "D: Idioms & Dialogue": { total: 0, correct: 0 }
+    };
+
+    questions.forEach((q, idx) => {
+        const userAns = userAnswers[idx];
+        const isCorrect = userAns === q.correct;
+        
+        breakdown[q.section].total++;
+        if (isCorrect) {
+            correct++;
+            breakdown[q.section].correct++;
+        }
+    });
+
+    return { total: correct, breakdown: breakdown };
+}
+
+function renderReport(score) {
+    const grade = (score.total / 100) * 100;
+    let feedback = "";
+    if (grade >= 80) feedback = "Excellent - C1 Level Mastery";
+    else if (grade >= 60) feedback = "Good - B2/C1 Borderline";
+    else feedback = "Needs Improvement - Focus on Hedging & Vocabulary";
+
+    // Generate breakdown HTML
+    let breakdownHTML = Object.entries(score.breakdown).map(([sec, data]) => `
+        <div class="report-card">
+            <h4>${sec}</h4>
+            <div style="font-size:1.5rem; color:#1a237e;">${data.correct} / ${data.total}</div>
+        </div>
+    `).join('');
+
+    container.innerHTML = `
+        <div id="result-screen">
+            <h2>Examination Complete</h2>
+            <div style="margin:30px 0;">
+                <div>FINAL SCORE</div>
+                <div class="score-big">${score.total}%</div>
+                <div style="font-size:1.2rem; margin-top:10px;">${feedback}</div>
+            </div>
+            
+            <div class="report-grid">
+                ${breakdownHTML}
+            </div>
+
+            <button class="btn" onclick="downloadWordDoc()">Download Official Report (.doc)</button>
+        </div>
+    `;
+}
+
+function downloadWordDoc() {
+    const score = calculateScore();
+    
+    const content = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><title>CMU Exam Report</title></head>
+        <body style="font-family: 'Times New Roman', serif;">
+            <h1 style="color:#1a237e; text-align:center;">Chiang Mai University Medical Entrance Prep</h1>
+            <h2 style="text-align:center;">Official Grade Report</h2>
+            <hr/>
+            <p><strong>Student Name:</strong> Candidate</p>
+            <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+            <p><strong>Total Score:</strong> ${score.total} / 100</p>
+            
+            <h3>Performance Breakdown</h3>
+            <table border="1" style="border-collapse:collapse; width:100%;">
+                <tr style="background:#eee;"><th>Section</th><th>Score</th><th>Status</th></tr>
+                ${Object.entries(score.breakdown).map(([sec, data]) => `
+                    <tr>
+                        <td style="padding:5px;">${sec}</td>
+                        <td style="padding:5px;">${data.correct}/${data.total}</td>
+                        <td style="padding:5px;">${(data.correct/data.total*100).toFixed(0)}%</td>
+                    </tr>
+                `).join('')}
+            </table>
+            
+            <h3>Instructor Comments</h3>
+            <p>Areas of Strength: ${score.total > 50 ? 'Demonstrated strong grasp of medical vocabulary.' : 'Basic understanding shown.'}</p>
+            <p>Areas for Improvement: Review hedging strategies (Week 3 material).</p>
+        </body>
+        </html>
+    `;
+
+    const blob = new Blob(['\ufeff', content], {
+        type: 'application/msword'
+    });
+    
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'CMU_Exam_Report.doc';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Start App
+init();
+
+</script>
+</body>
+</html>
